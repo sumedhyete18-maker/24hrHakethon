@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+aiokafka
+xgboost
+scikit-learn
+joblib
+numpy
+pandas
+prometheus-client

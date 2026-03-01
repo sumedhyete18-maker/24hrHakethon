@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+redis[asyncio]
+asyncpg
+httpx
+numpy
+pgvector
+prometheus-client

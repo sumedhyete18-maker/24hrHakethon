@@ -1,0 +1,51 @@
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'voice-ai-production'
+    env: 'docker-compose'
+
+rule_files:
+  - "alerts.yml"
+
+scrape_configs:
+  - job_name: 'audio-ingress-svc'
+    static_configs:
+      - targets: ['audio-ingress-svc:8001']
+    metrics_path: '/metrics'
+
+  - job_name: 'stt-svc'
+    static_configs:
+      - targets: ['stt-svc:8002']
+
+  - job_name: 'emotion-svc'
+    static_configs:
+      - targets: ['emotion-svc:8003']
+
+  - job_name: 'fraud-svc'
+    static_configs:
+      - targets: ['fraud-svc:8004']
+
+  - job_name: 'context-svc'
+    static_configs:
+      - targets: ['context-svc:8005']
+
+  - job_name: 'llm-orchestrator-svc'
+    static_configs:
+      - targets: ['llm-orchestrator-svc:8006']
+
+  - job_name: 'urgency-escalation-svc'
+    static_configs:
+      - targets: ['urgency-escalation-svc:8007']
+
+  - job_name: 'tts-svc'
+    static_configs:
+      - targets: ['tts-svc:8008']
+
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka:9092']

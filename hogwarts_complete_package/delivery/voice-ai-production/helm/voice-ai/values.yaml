@@ -1,0 +1,218 @@
+# ══════════════════════════════════════════════════════════════
+# Voice AI Production — Helm Chart Values
+# Deploy: helm install voice-ai ./helm/voice-ai -f values.yaml
+# ══════════════════════════════════════════════════════════════
+
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: "gp3"
+  namespace: voice-ai
+
+# ─── Image tags ───────────────────────────────────────────────
+images:
+  audioIngress:
+    repository: voice-ai/audio-ingress-svc
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  stt:
+    repository: voice-ai/stt-svc
+    tag: "latest"
+  emotion:
+    repository: voice-ai/emotion-svc
+    tag: "latest"
+  fraud:
+    repository: voice-ai/fraud-svc
+    tag: "latest"
+  context:
+    repository: voice-ai/context-svc
+    tag: "latest"
+  llmOrchestrator:
+    repository: voice-ai/llm-orchestrator-svc
+    tag: "latest"
+  urgencyEscalation:
+    repository: voice-ai/urgency-escalation-svc
+    tag: "latest"
+  tts:
+    repository: voice-ai/tts-svc
+    tag: "latest"
+
+# ─── Service Scaling ─────────────────────────────────────────
+services:
+  audioIngress:
+    replicas: 2
+    resources:
+      requests: {cpu: 200m, memory: 256Mi}
+      limits:   {cpu: 500m, memory: 512Mi}
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 20
+      targetCPUUtilizationPercentage: 70
+
+  stt:
+    replicas: 2
+    resources:
+      requests: {cpu: 500m, memory: 1Gi}
+      limits:   {cpu: 2000m, memory: 4Gi}
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+      # Scale on Kafka consumer lag
+      kafkaMetric:
+        topic: voice.audio.raw
+        lagThreshold: 100
+
+  emotion:
+    replicas: 2
+    resources:
+      requests: {cpu: 500m, memory: 2Gi}
+      limits:   {cpu: 2000m, memory: 4Gi}
+    # GPU support (optional)
+    nodeSelector: {}
+    # nodeSelector: {accelerator: "nvidia-tesla-t4"}
+
+  fraud:
+    replicas: 2
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+      limits:   {cpu: 1000m, memory: 2Gi}
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+
+  context:
+    replicas: 2
+    resources:
+      requests: {cpu: 200m, memory: 256Mi}
+      limits:   {cpu: 500m, memory: 512Mi}
+
+  llmOrchestrator:
+    replicas: 2
+    resources:
+      requests: {cpu: 300m, memory: 512Mi}
+      limits:   {cpu: 1000m, memory: 1Gi}
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 15
+
+  urgencyEscalation:
+    replicas: 2  # HA pair — keep fixed
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits:   {cpu: 300m, memory: 256Mi}
+
+  tts:
+    replicas: 2
+    resources:
+      requests: {cpu: 300m, memory: 512Mi}
+      limits:   {cpu: 1000m, memory: 2Gi}
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 10
+
+# ─── Infrastructure ──────────────────────────────────────────
+redis:
+  enabled: true
+  architecture: replication
+  auth:
+    enabled: true
+    password: ""  # Set via secret
+  replica:
+    replicaCount: 2
+  master:
+    persistence:
+      enabled: true
+      size: 8Gi
+
+postgresql:
+  enabled: true
+  image:
+    repository: pgvector/pgvector
+    tag: pg16
+  auth:
+    postgresPassword: ""  # Set via secret
+    database: voiceai
+  primary:
+    persistence:
+      enabled: true
+      size: 20Gi
+  readReplicas:
+    replicaCount: 1
+
+kafka:
+  enabled: true
+  replicaCount: 3
+  persistence:
+    enabled: true
+    size: 20Gi
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits:   {cpu: 2000m, memory: 4Gi}
+
+# ─── Ingress ─────────────────────────────────────────────────
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # WebSocket support
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+  hosts:
+    - host: voice-ai.example.com
+      paths:
+        - path: /ws
+          pathType: Prefix
+          service: audio-ingress-svc
+          port: 8001
+        - path: /api/respond
+          pathType: Prefix
+          service: llm-orchestrator-svc
+          port: 8006
+        - path: /api/speak
+          pathType: Prefix
+          service: tts-svc
+          port: 8008
+  tls:
+    - secretName: voice-ai-tls
+      hosts:
+        - voice-ai.example.com
+
+# ─── Pod Disruption Budgets ───────────────────────────────────
+podDisruptionBudgets:
+  enabled: true
+  minAvailable: 1
+
+# ─── Security Context ────────────────────────────────────────
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  readOnlyRootFilesystem: false
+  allowPrivilegeEscalation: false
+
+# ─── Service Mesh (Istio) ────────────────────────────────────
+istio:
+  enabled: false  # Set true in production
+  mtls:
+    mode: STRICT
+  circuitBreaker:
+    consecutiveErrors: 5
+    interval: 10s
+    baseEjectionTime: 30s
+
+# ─── Monitoring ──────────────────────────────────────────────
+monitoring:
+  enabled: true
+  prometheus:
+    scrape: true
+    port: 9090
+  grafana:
+    enabled: true

@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+aiokafka
+httpx
+openai-whisper
+prometheus-client
+python-multipart
+soundfile

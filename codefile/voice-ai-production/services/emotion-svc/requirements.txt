@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+aiokafka
+transformers
+torch
+torchaudio
+librosa
+soundfile
+numpy
+prometheus-client

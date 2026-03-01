@@ -1,0 +1,31 @@
+# ╔═══════════════════════════════════════════════╗
+# ║  Hogwarts Voice Spellbook v2.0 — Requirements ║
+# ╚═══════════════════════════════════════════════╝
+
+# Core (required)
+flask>=2.3.0
+
+# ─── TTS Engine (pick one or more) ───────────────
+# Option A: Google TTS — best quality, needs internet
+gTTS>=2.3.2
+
+# Option B: Offline TTS
+# pyttsx3>=2.90
+
+# ─── STT Engine (pick one or more) ───────────────
+# Option A: OpenAI Whisper — best, offline after model download
+# openai-whisper>=20231117
+
+# Option B: Google STT via SpeechRecognition — needs internet
+# SpeechRecognition>=3.10.0
+
+# Option C: Vosk — fully offline, lightweight
+# vosk>=0.3.44
+
+# ─── System tools (install separately) ───────────
+# ffmpeg  — audio conversion (sudo apt install ffmpeg / brew install ffmpeg)
+# espeak  — offline TTS fallback (sudo apt install espeak)
+# festival — offline TTS fallback (sudo apt install festival)
+
+# ─── Optional: For pyaudio (SpeechRecognition mic support) ───
+# sudo apt install portaudio19-dev && pip install pyaudio

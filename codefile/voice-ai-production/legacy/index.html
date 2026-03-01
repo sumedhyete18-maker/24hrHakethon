@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hogwarts Voice Spellbook</title>
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    /* ══════════════════════════════════════════
+       DESIGN TOKENS
+    ══════════════════════════════════════════ */
+    :root {
+      --gold:       #c9a84c;
+      --gold-lt:    #f0d060;
+      --gold-glow:  #ffe680;
+      --dark:       #0c0904;
+      --dark-card:  rgba(26,16,6,0.97);
+      --parchment:  #f5e6c0;
+      --parch-dk:   #d4b896;
+      --maroon:     #5c1a1a;
+      --maroon-lt:  #7a2020;
+      --emerald:    #1a3d2b;
+      --sapphire:   #1a2b5c;
+      --border:     rgba(201,168,76,0.25);
+      --border-act: rgba(201,168,76,0.65);
+    }
+
+    /* ══════════════════════════════════════════
+       RESET & BASE
+    ══════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--dark);
+      font-family: 'IM Fell English', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: var(--parchment);
+    }
+
+    /* ══════════════════════════════════════════
+       ATMOSPHERIC BACKGROUND
+    ══════════════════════════════════════════ */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse at 15% 40%, rgba(92,26,26,0.22) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 15%, rgba(26,43,92,0.18) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 90%, rgba(26,61,43,0.18) 0%, transparent 45%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='500' height='500' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* Stars layer */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        radial-gradient(circle, rgba(201,168,76,0.9) 1px, transparent 1px),
+        radial-gradient(circle, rgba(240,208,96,0.6) 1px, transparent 1px),
+        radial-gradient(circle, rgba(201,168,76,0.5) 1.5px, transparent 1.5px);
+      background-size: 280px 280px, 180px 180px, 380px 380px;
+      background-position: 0 0, 90px 70px, 200px 40px;
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    /* ══════════════════════════════════════════
+       PARTICLES
+    ══════════════════════════════════════════ */
+    #particles { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+    .pt {
+      position: absolute; border-radius: 50%;
+      background: var(--gold-lt); opacity: 0;
+      animation: ptFloat linear infinite;
+    }
+    @keyframes ptFloat {
+      0%   { transform: translateY(102vh) translateX(0px);  opacity: 0; }
+      8%   { opacity: .75; }
+      92%  { opacity: .55; }
+      100% { transform: translateY(-20px) translateX(28px); opacity: 0; }
+    }
+
+    /* ══════════════════════════════════════════
+       FLASH OVERLAY
+    ══════════════════════════════════════════ */
+    #flash {
+      position: fixed; inset: 0; z-index: 999; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 50%, rgba(240,208,96,.14) 0%, transparent 65%);
+      opacity: 0; transition: opacity .12s;
+    }
+    #flash.on { opacity: 1; }
+
+    /* ══════════════════════════════════════════
+       LAYOUT
+    ══════════════════════════════════════════ */
+    .wrap {
+      position: relative; z-index: 2;
+      max-width: 980px; margin: 0 auto; padding: 44px 20px 80px;
+    }
+
+    /* ══════════════════════════════════════════
+       HEADER
+    ══════════════════════════════════════════ */
+    .hdr { text-align: center; margin-bottom: 48px; }
+
+    .crest {
+      font-size: 64px; display: block;
+      animation: crestGlow 3s ease-in-out infinite;
+    }
+    @keyframes crestGlow {
+      0%,100% { filter: drop-shadow(0 0 8px rgba(201,168,76,.4)); }
+      50%     { filter: drop-shadow(0 0 26px rgba(240,208,96,1)) drop-shadow(0 0 55px rgba(201,168,76,.5)); }
+    }
+
+    .hdr h1 {
+      font-family: 'Cinzel Decorative', cursive;
+      font-size: clamp(1.5rem, 4.2vw, 2.9rem);
+      color: var(--gold);
+      text-shadow: 0 0 35px rgba(201,168,76,.55), 0 2px 5px rgba(0,0,0,.8);
+      letter-spacing: 3px; line-height: 1.25; margin-top: 8px;
+    }
+    .hdr .sub {
+      font-family: 'Cinzel', serif;
+      font-size: .78rem; letter-spacing: 5px; text-transform: uppercase;
+      color: var(--parch-dk); opacity: .55; margin-top: 8px;
+    }
+
+    .divider { display: flex; align-items: center; gap: 12px; margin: 18px auto; width: 62%; }
+    .divider-line { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--gold), transparent); }
+    .divider span { color: var(--gold); font-size: 13px; }
+
+    /* ══════════════════════════════════════════
+       SERVER STATUS BAR
+    ══════════════════════════════════════════ */
+    .srv-bar {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+      background: rgba(12,9,4,.88); border: 1px solid var(--border);
+      border-radius: 3px; padding: 10px 16px; margin-bottom: 28px;
+    }
+    .srv-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #555; transition: background .4s;
+      flex-shrink: 0;
+    }
+    .srv-dot.on  { background: #52d494; box-shadow: 0 0 9px #52d494; }
+    .srv-dot.off { background: #d45252; }
+    .srv-txt { font-family: 'Cinzel', serif; font-size: .68rem; letter-spacing: 2px; color: var(--parch-dk); opacity: .7; flex: 1; min-width: 120px; }
+    .eng-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .eng-badge {
+      font-family: 'Cinzel', serif; font-size: .6rem; letter-spacing: 1px;
+      padding: 3px 9px; border: 1px solid var(--border); border-radius: 2px;
+      color: var(--gold); opacity: .65;
+    }
+    .srv-url {
+      background: rgba(201,168,76,.05); border: 1px solid var(--border);
+      color: var(--parchment); font-family: 'Cinzel', serif; font-size: .65rem;
+      padding: 5px 10px; border-radius: 2px; outline: none; width: 170px; letter-spacing: 1px;
+    }
+    .srv-url:focus { border-color: var(--border-act); }
+
+    /* ══════════════════════════════════════════
+       TABS
+    ══════════════════════════════════════════ */
+    .tabs {
+      display: flex; border-bottom: 1px solid var(--border);
+      margin-bottom: 28px; gap: 0; overflow-x: auto;
+    }
+    .tab {
+      font-family: 'Cinzel', serif; font-size: .7rem; letter-spacing: 2px;
+      text-transform: uppercase; padding: 11px 18px;
+      color: rgba(201,168,76,.4); cursor: pointer;
+      background: none; border: none; border-bottom: 2px solid transparent;
+      transition: color .2s, border-color .2s; white-space: nowrap;
+    }
+    .tab:hover { color: var(--gold); }
+    .tab.on { color: var(--gold); border-bottom-color: var(--gold); }
+
+    .pane { display: none; }
+    .pane.on { display: block; }
+
+    /* ══════════════════════════════════════════
+       CARDS
+    ══════════════════════════════════════════ */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--dark-card); border: 1px solid var(--border);
+      border-radius: 4px; padding: 26px 22px; position: relative; overflow: hidden;
+      transition: border-color .3s, box-shadow .3s;
+    }
+    .card::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(135deg, rgba(201,168,76,.04) 0%, transparent 55%);
+    }
+    .card::after {
+      content: '✦'; position: absolute; top: 9px; right: 11px;
+      color: rgba(201,168,76,.15); font-size: 11px;
+    }
+    .card:hover { border-color: var(--border-act); box-shadow: 0 0 28px rgba(201,168,76,.12); }
+    .card.full { grid-column: 1 / -1; }
+
+    .c-icon  { font-size: 34px; display: block; margin-bottom: 10px; animation: iconPulse 2.8s ease-in-out infinite; }
+    @keyframes iconPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
+    .c-spell { font-family: 'Cinzel Decorative', cursive; font-size: .7rem; color: var(--gold); letter-spacing: 2px; opacity: .78; margin-bottom: 3px; }
+    .c-title { font-family: 'Cinzel', serif; font-size: 1.1rem; color: var(--parchment); margin-bottom: 14px; }
+
+    /* ══════════════════════════════════════════
+       BUTTONS
+    ══════════════════════════════════════════ */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: 'Cinzel', serif; font-size: .75rem; letter-spacing: 1px; text-transform: uppercase;
+      padding: 10px 18px; width: 100%; margin-bottom: 8px; cursor: pointer; border-radius: 2px;
+      transition: all .2s; border: 1px solid var(--border-act); color: var(--gold-lt);
+      background: linear-gradient(135deg, var(--maroon), var(--maroon-lt));
+    }
+    .btn:hover { border-color: var(--gold); box-shadow: 0 0 16px rgba(201,168,76,.22); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .38; cursor: not-allowed; transform: none; }
+    .btn.pulse { border-color: var(--gold); animation: btnPulse 1s ease-in-out infinite; }
+    @keyframes btnPulse { 0%,100%{box-shadow:0 0 18px rgba(201,168,76,.35)} 50%{box-shadow:0 0 34px rgba(240,208,96,.65)} }
+    .btn.green  { background: linear-gradient(135deg,rgba(26,61,43,.85),rgba(20,52,34,.92)); }
+    .btn.green:hover  { background: linear-gradient(135deg,rgba(30,78,50,.9),rgba(26,61,43,.9)); }
+    .btn.blue   { background: linear-gradient(135deg,rgba(26,43,92,.82),rgba(18,34,76,.9)); }
+    .btn.blue:hover   { background: linear-gradient(135deg,rgba(34,58,112,.9),rgba(26,43,92,.9)); }
+    .btn.sm { width: auto; padding: 7px 14px; font-size: .65rem; margin-bottom: 0; }
+
+    /* ══════════════════════════════════════════
+       FORM FIELDS
+    ══════════════════════════════════════════ */
+    .lbl {
+      font-family: 'Cinzel', serif; font-size: .62rem; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--gold); opacity: .62;
+      display: block; margin: 10px 0 5px;
+    }
+
+    .scroll {
+      background: rgba(245,230,192,.05); border: 1px solid rgba(201,168,76,.14);
+      border-radius: 2px; padding: 12px 14px; color: var(--parchment);
+      font-family: 'IM Fell English', serif; font-style: italic;
+      font-size: .88rem; line-height: 1.72; width: 100%;
+      min-height: 80px; max-height: 165px; overflow-y: auto;
+      resize: none; outline: none; margin-bottom: 10px;
+    }
+    .scroll:empty::before { content: attr(data-ph); opacity: .28; }
+    .scroll:focus { border-color: rgba(201,168,76,.38); }
+    .scroll::-webkit-scrollbar { width: 4px; }
+    .scroll::-webkit-scrollbar-thumb { background: rgba(201,168,76,.3); border-radius: 2px; }
+    textarea.scroll { display: block; }
+
+    .sel {
+      width: 100%; background: rgba(14,9,4,.96); border: 1px solid rgba(201,168,76,.22);
+      color: var(--parchment); font-family: 'Cinzel', serif; font-size: .72rem;
+      padding: 8px 10px; border-radius: 2px; outline: none; cursor: pointer;
+      letter-spacing: .5px; margin-bottom: 8px;
+    }
+    .sel option { background: #14090a; }
+    .sel:focus { border-color: var(--border-act); }
+
+    .inp {
+      width: 100%; background: rgba(14,9,4,.96); border: 1px solid rgba(201,168,76,.2);
+      color: var(--parchment); font-family: 'Cinzel', serif; font-size: .72rem;
+      padding: 9px 12px; border-radius: 2px; outline: none; letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .inp::placeholder { color: rgba(201,168,76,.3); font-style: italic; }
+    .inp:focus { border-color: var(--border-act); }
+
+    /* ══════════════════════════════════════════
+       SLIDERS
+    ══════════════════════════════════════════ */
+    .sld-row { margin-bottom: 10px; }
+    .sld-lbl {
+      font-family: 'Cinzel', serif; font-size: .61rem; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--gold); opacity: .62;
+      display: flex; justify-content: space-between; margin-bottom: 5px;
+    }
+    input[type=range] {
+      width: 100%; -webkit-appearance: none; appearance: none;
+      height: 3px; outline: none; border-radius: 2px;
+      background: linear-gradient(to right, var(--gold), rgba(201,168,76,.2));
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--gold); cursor: pointer; box-shadow: 0 0 7px rgba(201,168,76,.65);
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 14px; height: 14px; border-radius: 50%; border: none;
+      background: var(--gold); cursor: pointer;
+    }
+
+    /* ══════════════════════════════════════════
+       STATUS
+    ══════════════════════════════════════════ */
+    .sts {
+      font-family: 'Cinzel', serif; font-size: .67rem; letter-spacing: 2px;
+      text-transform: uppercase; padding: 5px 0; min-height: 24px;
+      text-align: center; transition: color .3s;
+    }
+    .sts.idle     { color: rgba(201,168,76,.33); }
+    .sts.load     { color: #b0c4de; animation: stsBlink .9s ease-in-out infinite; }
+    .sts.listen   { color: var(--gold-lt); animation: stsBlink .8s ease-in-out infinite; }
+    .sts.speak    { color: #80d4a0; animation: stsBlink 1.2s ease-in-out infinite; }
+    .sts.done     { color: var(--parch-dk); }
+    .sts.error    { color: #d47070; }
+    @keyframes stsBlink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ══════════════════════════════════════════
+       WAND WAVE VISUALISER
+    ══════════════════════════════════════════ */
+    .wave { display: none; align-items: center; justify-content: center; gap: 3px; height: 22px; margin: 6px 0; }
+    .wave.on { display: flex; }
+    .wb { width: 3px; border-radius: 2px; background: var(--gold); animation: wb .8s ease-in-out infinite; }
+    .wb:nth-child(1){animation-delay:0s;height:6px}  .wb:nth-child(2){animation-delay:.11s;height:14px}
+    .wb:nth-child(3){animation-delay:.22s;height:21px}.wb:nth-child(4){animation-delay:.33s;height:14px}
+    .wb:nth-child(5){animation-delay:.44s;height:8px} .wb:nth-child(6){animation-delay:.33s;height:14px}
+    .wb:nth-child(7){animation-delay:.22s;height:21px}.wb:nth-child(8){animation-delay:.11s;height:14px}
+    .wb:nth-child(9){animation-delay:0s;height:6px}
+    @keyframes wb { 0%,100%{transform:scaleY(.3);opacity:.3} 50%{transform:scaleY(1);opacity:1} }
+
+    /* ══════════════════════════════════════════
+       COPY BUTTON
+    ══════════════════════════════════════════ */
+    .copybtn {
+      float: right; background: none; border: 1px solid rgba(201,168,76,.18);
+      color: rgba(201,168,76,.45); font-family: 'Cinzel', serif; font-size: .58rem;
+      letter-spacing: 1px; text-transform: uppercase; padding: 3px 9px;
+      cursor: pointer; border-radius: 2px; transition: all .2s; margin-top: 2px;
+    }
+    .copybtn:hover { color: var(--gold); border-color: rgba(201,168,76,.5); }
+
+    /* ══════════════════════════════════════════
+       SCROLL ARCHIVE ITEMS
+    ══════════════════════════════════════════ */
+    .archive-list { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+    .arch-item {
+      background: rgba(18,12,5,.85); border: 1px solid var(--border);
+      border-radius: 3px; padding: 13px 16px;
+      display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start;
+      transition: border-color .2s, background .2s;
+    }
+    .arch-item:hover { border-color: var(--border-act); background: rgba(28,18,8,.92); }
+    .ai-title { font-family: 'Cinzel', serif; font-size: .82rem; color: var(--gold); margin-bottom: 4px; }
+    .ai-prev  { font-family: 'IM Fell English', serif; font-style: italic; font-size: .8rem; color: var(--parch-dk); opacity: .7; line-height: 1.4; }
+    .ai-meta  { font-family: 'Cinzel', serif; font-size: .58rem; letter-spacing: 1px; color: rgba(201,168,76,.38); text-align: right; white-space: nowrap; }
+    .ai-acts  { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .ai-btn {
+      background: none; border: 1px solid rgba(201,168,76,.2); color: rgba(201,168,76,.48);
+      font-family: 'Cinzel', serif; font-size: .58rem; letter-spacing: 1px; padding: 4px 10px;
+      cursor: pointer; border-radius: 2px; transition: all .2s; text-transform: uppercase;
+    }
+    .ai-btn:hover     { color: var(--gold); border-color: rgba(201,168,76,.5); }
+    .ai-btn.red:hover { color: #d47070; border-color: rgba(212,112,112,.4); }
+    .tag { display: inline-block; font-family: 'Cinzel', serif; font-size: .56rem; letter-spacing: 1px; padding: 2px 7px; border: 1px solid rgba(201,168,76,.18); border-radius: 10px; color: rgba(201,168,76,.45); margin: 2px 3px 0 0; }
+
+    /* ══════════════════════════════════════════
+       TRANSLATOR
+    ══════════════════════════════════════════ */
+    .trans-result { background: rgba(26,61,43,.14); border: 1px solid rgba(80,200,120,.2); border-radius: 3px; padding: 14px 16px; margin-top: 14px; display: none; }
+    .trans-spell  { font-family: 'Cinzel Decorative', cursive; font-size: 1.12rem; color: var(--gold-lt); text-align: center; margin-bottom: 10px; text-shadow: 0 0 18px rgba(240,208,96,.55); }
+    .trans-body   { font-family: 'IM Fell English', serif; font-style: italic; font-size: .94rem; line-height: 1.72; }
+    .trans-house  { font-family: 'Cinzel', serif; font-size: .63rem; letter-spacing: 3px; text-transform: uppercase; text-align: center; margin-top: 10px; opacity: .58; }
+
+    /* ══════════════════════════════════════════
+       AUDIO PLAYER STYLING
+    ══════════════════════════════════════════ */
+    audio { width: 100%; margin: 12px 0; display: none; filter: sepia(.8) hue-rotate(5deg) saturate(.7); }
+
+    /* ══════════════════════════════════════════
+       FOOTER
+    ══════════════════════════════════════════ */
+    .footer {
+      text-align: center; margin-top: 60px;
+      font-family: 'Cinzel', serif; font-size: .6rem; letter-spacing: 3px;
+      text-transform: uppercase; color: rgba(201,168,76,.2);
+    }
+
+    /* ══════════════════════════════════════════
+       TOAST NOTIFICATION
+    ══════════════════════════════════════════ */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: rgba(26,16,6,.96); border: 1px solid var(--gold);
+      color: var(--gold-lt); font-family: 'Cinzel', serif; font-size: .72rem; letter-spacing: 1.5px;
+      padding: 10px 24px; border-radius: 2px; z-index: 900;
+      box-shadow: 0 0 20px rgba(201,168,76,.25);
+      transition: transform .35s cubic-bezier(.22,1,.36,1), opacity .35s;
+      opacity: 0; pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* ══════════════════════════════════════════
+       RECORDING TIMER
+    ══════════════════════════════════════════ */
+    .rec-timer {
+      display: none; font-family: 'Cinzel', serif; font-size: .72rem; letter-spacing: 2px;
+      color: #d47070; text-align: center; margin: 4px 0; animation: stsBlink .9s ease-in-out infinite;
+    }
+    .rec-timer.on { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- Atmospheric effects -->
+<div id="flash"></div>
+<div id="particles"></div>
+
+<div class="wrap">
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header class="hdr">
+    <span class="crest">⚡</span>
+    <h1>Hogwarts Voice Spellbook</h1>
+    <p class="sub">Auditory Enchantments — Full Stack Edition</p>
+    <div class="divider">
+      <div class="divider-line"></div><span>✦</span><div class="divider-line"></div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ SERVER BAR ═══════════════════ -->
+  <div class="srv-bar">
+    <div class="srv-dot" id="sDot"></div>
+    <div class="srv-txt" id="sTxt">Connecting to Hogwarts backend...</div>
+    <div class="eng-badges" id="sEng"></div>
+    <input class="srv-url" id="srvUrl" value="http://localhost:5000" spellcheck="false"/>
+    <button class="btn sm" style="margin:0" onclick="healthCheck()">🔗 Connect</button>
+  </div>
+
+  <!-- ═══════════════════ TABS ═══════════════════ -->
+  <nav class="tabs">
+    <button class="tab on"  onclick="tab('stt',this)">🎙️ Sonorus</button>
+    <button class="tab"     onclick="tab('tts',this)">📜 Vox Animus</button>
+    <button class="tab"     onclick="tab('arc',this)">📚 Archives</button>
+    <button class="tab"     onclick="tab('trn',this)">🧙 Translate</button>
+    <button class="tab"     onclick="tab('brw',this)">🌐 Browser Magic</button>
+    <button class="tab"     onclick="tab('adm',this)">⚙️ Admin</button>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════
+       PANE 1 — SONORUS (backend STT)
+  ══════════════════════════════════════════════ -->
+  <div class="pane on" id="p-stt">
+    <div class="card">
+      <span class="c-icon">🎙️</span>
+      <div class="c-spell">Sonorus — Backend STT</div>
+      <div class="c-title">Voice Recording → Transcription via Flask</div>
+
+      <div class="wave" id="sttWave"><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div></div>
+      <div class="rec-timer" id="recTimer">⏺ 0:00</div>
+      <div class="sts idle" id="sttSts">Awaiting incantation...</div>
+
+      <label class="lbl">Language of Incantation</label>
+      <select class="sel" id="sttLang">
+        <option value="en-US">English — Hogwarts Standard</option>
+        <option value="en-GB">British English — Received Pronunciation</option>
+        <option value="fr-FR">French — Beauxbatons Dialect</option>
+        <option value="de-DE">German — Durmstrang Tongue</option>
+        <option value="es-ES">Spanish — Southern Enchantment</option>
+        <option value="it-IT">Italian — Ancient Tongue</option>
+        <option value="hi-IN">Hindi — Sanskrit Origin</option>
+        <option value="ja-JP">Japanese — Eastern Magic</option>
+        <option value="zh-CN">Mandarin — Dragon Tongue</option>
+      </select>
+
+      <label class="lbl">Whisper Model (quality vs. speed)</label>
+      <select class="sel" id="sttModel">
+        <option value="tiny">Tiny — Swift as a Nimbus 2000</option>
+        <option value="base" selected>Base — Balanced enchantment ⚖️</option>
+        <option value="small">Small — Greater accuracy</option>
+        <option value="medium">Medium — High quality 🌟</option>
+        <option value="large">Large — Best quality (slowest)</option>
+      </select>
+
+      <label class="lbl">Transcript Scroll</label>
+      <div class="scroll" id="backTx" data-ph="Record your voice — words shall appear here, inscribed by enchanted quill..."></div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+        <button class="copybtn" onclick="doCopy('backTx')">Copy ✦</button>
+      </div>
+
+      <button class="btn" id="recBtn" onclick="toggleRec()">🎤 Begin Recording</button>
+      <button class="btn green" onclick="document.getElementById('auUp').click()">📤 Upload Audio File</button>
+      <input type="file" id="auUp" accept="audio/*" style="display:none" onchange="uploadAudio(this)"/>
+      <button class="btn blue" onclick="saveScroll('backTx','transcript')">📜 Seal in Archives</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANE 2 — VOX ANIMUS (backend TTS)
+  ══════════════════════════════════════════════ -->
+  <div class="pane" id="p-tts">
+    <div class="grid">
+
+      <!-- Input card -->
+      <div class="card">
+        <span class="c-icon">📜</span>
+        <div class="c-spell">Vox Animus — Backend TTS</div>
+        <div class="c-title">Text → Voice via Flask</div>
+
+        <div class="wave" id="ttsWave"><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div></div>
+        <div class="sts idle" id="ttsSts">Scroll awaiting animation...</div>
+
+        <label class="lbl">Incantation Text</label>
+        <textarea class="scroll" id="ttsText" rows="4" data-ph="Write your incantation here...">Welcome, young witch or wizard, to the Hogwarts Voice Spellbook. May your enchantments echo through these hallowed halls.</textarea>
+
+        <label class="lbl">Voice / Language</label>
+        <select class="sel" id="ttsVoice"></select>
+
+        <div class="sld-row">
+          <div class="sld-lbl"><span>Pace of Incantation</span><span id="rateV">1.0×</span></div>
+          <input type="range" id="rateR" min=".5" max="2" step=".1" value="1" oninput="document.getElementById('rateV').textContent=parseFloat(this.value).toFixed(1)+'×'"/>
+        </div>
+        <div class="sld-row">
+          <div class="sld-lbl"><span>Pitch Enchantment</span><span id="pitchV">1.0</span></div>
+          <input type="range" id="pitchR" min=".5" max="2" step=".1" value="1" oninput="document.getElementById('pitchV').textContent=parseFloat(this.value).toFixed(1)"/>
+        </div>
+
+        <button class="btn" id="ttsBtn" onclick="backendSpeak()">🔮 Cast Vox Animus</button>
+        <button class="btn green" onclick="stopBackendAudio()">🛑 Quietus</button>
+      </div>
+
+      <!-- Playback card -->
+      <div class="card">
+        <span class="c-icon">🎧</span>
+        <div class="c-spell">Audio Playback</div>
+        <div class="c-title">Generated Voice Scroll</div>
+        <div class="sts idle" id="auSts">No audio conjured yet...</div>
+        <audio id="auPlayer" controls></audio>
+        <div id="auInfo" style="display:none">
+          <label class="lbl">Audio Details</label>
+          <div class="scroll" id="auDetail" style="font-style:normal;font-size:.78rem;min-height:50px"></div>
+        </div>
+        <button class="btn green" id="dlBtn" onclick="downloadAudio()" style="display:none">⬇️ Download Audio Scroll</button>
+        <button class="btn blue" onclick="saveAudioTranscript()">📜 Save Text to Archives</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANE 3 — ARCHIVES
+  ══════════════════════════════════════════════ -->
+  <div class="pane" id="p-arc">
+    <div class="card full">
+      <span class="c-icon">📚</span>
+      <div class="c-spell">Accio Scrolls</div>
+      <div class="c-title">Hogwarts Archives</div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <input class="inp" id="arcSearch" placeholder="🔍 Search the archives..." style="flex:1;min-width:160px" oninput="filterArch()"/>
+        <select class="sel" id="arcFilter" style="width:auto;min-width:130px;margin-bottom:0" onchange="filterArch()">
+          <option value="">All Types</option>
+          <option value="transcript">Transcript</option>
+          <option value="tts">TTS Text</option>
+          <option value="spell">Spell Notes</option>
+          <option value="custom">Custom</option>
+        </select>
+        <button class="btn sm" onclick="loadArchive()">🔄 Refresh</button>
+        <button class="btn sm blue" onclick="showNewScroll()">+ New Scroll</button>
+      </div>
+
+      <div class="sts idle" id="arcSts">Summoning scrolls...</div>
+      <div class="archive-list" id="archList"></div>
+
+      <!-- New Scroll form -->
+      <div id="newScrollForm" style="display:none;margin-top:20px;border-top:1px solid var(--border);padding-top:18px">
+        <div class="c-spell" style="margin-bottom:8px">Inscribe New Scroll</div>
+        <label class="lbl">Title</label>
+        <input class="inp" id="nsTitle" placeholder="Scroll title..."/>
+        <label class="lbl">Content</label>
+        <textarea class="scroll" id="nsContent" rows="5" style="max-height:220px" placeholder="Write your content here..."></textarea>
+        <label class="lbl">Type</label>
+        <select class="sel" id="nsType">
+          <option value="custom">Custom Scroll</option>
+          <option value="transcript">Voice Transcript</option>
+          <option value="tts">TTS Content</option>
+          <option value="spell">Spell Notes</option>
+        </select>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button class="btn" style="flex:1;margin-bottom:0" onclick="createScroll()">📜 Seal Scroll</button>
+          <button class="btn green" style="flex:1;margin-bottom:0" onclick="document.getElementById('newScrollForm').style.display='none'">✕ Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANE 4 — TRANSLATOR
+  ══════════════════════════════════════════════ -->
+  <div class="pane" id="p-trn">
+    <div class="card full">
+      <span class="c-icon">🧙</span>
+      <div class="c-spell">Lingua Magicae</div>
+      <div class="c-title">Hogwarts Latin Translator</div>
+
+      <textarea class="scroll" id="trnIn" rows="4" style="max-height:200px" placeholder="Write text to translate into ancient magical tongue...">Hello friend, I need help with this magic spell for the school.</textarea>
+      <button class="btn" onclick="doTranslate()">⚗️ Cast Lingua Magicae</button>
+
+      <div class="trans-result" id="trnResult">
+        <div class="trans-spell" id="trnSpell"></div>
+        <label class="lbl" style="text-align:center;display:block">Original Tongue</label>
+        <div class="trans-body" id="trnOrig" style="opacity:.55;margin-bottom:12px"></div>
+        <label class="lbl" style="text-align:center;display:block">Ancient Magical Tongue</label>
+        <div class="trans-body" id="trnTrans"></div>
+        <div class="trans-house" id="trnHouse"></div>
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+          <button class="btn green" style="flex:1;margin-bottom:0" onclick="copyTrans()">📋 Copy Translation</button>
+          <button class="btn blue"  style="flex:1;margin-bottom:0" onclick="speakTrans()">🔊 Speak Translation</button>
+          <button class="btn"       style="flex:1;margin-bottom:0" onclick="saveTrans()">📜 Save to Archives</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANE 5 — BROWSER MAGIC (Web Speech API)
+  ══════════════════════════════════════════════ -->
+  <div class="pane" id="p-brw">
+    <div class="grid">
+
+      <!-- Browser STT -->
+      <div class="card">
+        <span class="c-icon">🎙️</span>
+        <div class="c-spell">Sonorus Browseri</div>
+        <div class="c-title">Browser Speech Recognition</div>
+        <p style="font-family:'IM Fell English',serif;font-style:italic;font-size:.82rem;color:var(--parch-dk);opacity:.7;margin-bottom:14px;line-height:1.5">Native Web Speech API — no backend required. Chrome &amp; Edge only.</p>
+        <div class="wave" id="bsttWave"><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div></div>
+        <div class="sts idle" id="bsttSts">Browser ears at rest...</div>
+        <div class="scroll" id="bTx" data-ph="Spoken words appear here instantly..."></div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+          <button class="copybtn" onclick="doCopy('bTx')">Copy ✦</button>
+        </div>
+        <button class="btn" id="bRecBtn" onclick="toggleBSTT()">🪄 Cast Sonorus</button>
+        <button class="btn green" onclick="document.getElementById('bTx').innerHTML='';setSts('bsttSts','idle','Scroll cleared')">🧹 Clear Scroll</button>
+        <button class="btn blue" onclick="saveScroll('bTx','transcript')">📜 Save to Archives</button>
+      </div>
+
+      <!-- Browser TTS -->
+      <div class="card">
+        <span class="c-icon">🔊</span>
+        <div class="c-spell">Vox Browseri</div>
+        <div class="c-title">Browser Text-to-Speech</div>
+        <p style="font-family:'IM Fell English',serif;font-style:italic;font-size:.82rem;color:var(--parch-dk);opacity:.7;margin-bottom:14px;line-height:1.5">Native speechSynthesis API — no backend required.</p>
+        <div class="wave" id="bttsWave"><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div><div class="wb"></div></div>
+        <div class="sts idle" id="bttsSts">Voice at rest...</div>
+        <textarea class="scroll" id="bTTS" rows="3" placeholder="Write words to speak...">Welcome to Hogwarts. May magic guide your path, young wizard.</textarea>
+        <div class="sld-row">
+          <div class="sld-lbl"><span>Speed</span><span id="bRateV">1.0×</span></div>
+          <input type="range" id="bRateR" min=".5" max="2" step=".1" value="1" oninput="document.getElementById('bRateV').textContent=parseFloat(this.value).toFixed(1)+'×'"/>
+        </div>
+        <div class="sld-row">
+          <div class="sld-lbl"><span>Pitch</span><span id="bPitchV">1.0</span></div>
+          <input type="range" id="bPitchR" min=".5" max="2" step=".1" value="1" oninput="document.getElementById('bPitchV').textContent=parseFloat(this.value).toFixed(1)"/>
+        </div>
+        <select class="sel" id="bVoice"></select>
+        <button class="btn" id="bTTSBtn" onclick="browserSpeak()">🔮 Cast Vox Animus</button>
+        <button class="btn green" onclick="window.speechSynthesis.cancel();setSts('bttsSts','idle','Quietus');document.getElementById('bttsWave').classList.remove('on');document.getElementById('bTTSBtn').classList.remove('pulse')">🛑 Quietus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PANE 6 — ADMIN
+  ══════════════════════════════════════════════ -->
+  <div class="pane" id="p-adm">
+    <div class="card full">
+      <span class="c-icon">⚙️</span>
+      <div class="c-spell">Administratum Hogwartis</div>
+      <div class="c-title">Server Administration Panel</div>
+
+      <div class="sts idle" id="admSts">Awaiting command...</div>
+      <div class="scroll" id="admInfo" style="font-style:normal;font-size:.8rem;line-height:1.8;display:none"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn" style="flex:1;min-width:140px" onclick="loadStats()">📊 View Statistics</button>
+        <button class="btn green" style="flex:1;min-width:140px" onclick="healthCheck()">🏥 Health Check</button>
+        <button class="btn blue"  style="flex:1;min-width:140px" onclick="loadVoices()">🔊 Reload Voices</button>
+        <button class="btn"       style="flex:1;min-width:140px;background:linear-gradient(135deg,rgba(80,20,20,.8),rgba(100,25,25,.9))" onclick="clearCache()">🗑️ Clear Audio Cache</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">✦ &nbsp; Hogwarts Voice Spellbook &nbsp; ✦ &nbsp; Flask + Web Speech API &nbsp; ✦ &nbsp; Est. 993 A.D. &nbsp; ✦</footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let API_BASE     = location.origin; // same origin by default (Flask serves this file)
+let mediaRec     = null;
+let audioChunks  = [];
+let recActive    = false;
+let recSecs      = 0;
+let recInterval  = null;
+let bSTTRec      = null;
+let bSTTActive   = false;
+let bVoices      = [];
+let archiveData  = [];
+let lastTrans    = null;
+let audioBlob    = null;
+
+/* ═══════════════════════════════════════════════════
+   PARTICLES
+═══════════════════════════════════════════════════ */
+;(function(){
+  const el = document.getElementById('particles');
+  for(let i=0;i<26;i++){
+    const p=document.createElement('div');
+    p.className='pt';
+    p.style.left = Math.random()*100+'%';
+    p.style.animationDuration=(9+Math.random()*13)+'s';
+    p.style.animationDelay=(Math.random()*18)+'s';
+    const sz=(1+Math.random()*2.5)+'px';
+    p.style.width=p.style.height=sz;
+    el.appendChild(p);
+  }
+})();
+
+/* ═══════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════ */
+function apiUrl(path){ return document.getElementById('srvUrl').value.replace(/\/$/,'') + path; }
+
+function flash(){
+  const el=document.getElementById('flash');
+  el.classList.add('on');
+  setTimeout(()=>el.classList.remove('on'),280);
+}
+
+function toast(msg, dur=2800){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>t.classList.remove('show'), dur);
+}
+
+function setSts(id, cls, txt){
+  const el=document.getElementById(id);
+  el.className='sts '+cls; el.textContent=txt;
+}
+
+function doCopy(id){
+  const el=document.getElementById(id);
+  const txt=el.innerText||el.value||'';
+  navigator.clipboard.writeText(txt).then(()=>toast('✦ Copied to enchanted clipboard'));
+}
+
+function tab(name, btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('p-'+name).classList.add('on');
+  btn.classList.add('on');
+  if(name==='arc') loadArchive();
+}
+
+function waveBar(){ return '<div class="wb"></div>'.repeat(9); }
+
+/* ═══════════════════════════════════════════════════
+   HEALTH CHECK
+═══════════════════════════════════════════════════ */
+async function healthCheck(){
+  const dot=document.getElementById('sDot'), txt=document.getElementById('sTxt'), eng=document.getElementById('sEng');
+  dot.className='srv-dot'; txt.textContent='Connecting...';
+  try{
+    const r=await fetch(apiUrl('/api/health'),{signal:AbortSignal.timeout(5000)});
+    const j=await r.json();
+    if(j.status==='success'){
+      dot.className='srv-dot on';
+      txt.textContent='🏰 Hogwarts Backend Online';
+      const e=j.data.engines;
+      eng.innerHTML=`<span class="eng-badge">STT: ${e.stt}</span><span class="eng-badge">TTS: ${e.tts}</span><span class="eng-badge">Scrolls: ${j.data.scrolls_count}</span>`;
+      loadVoices();
+    } else throw 0;
+  } catch {
+    dot.className='srv-dot off';
+    txt.textContent='⚠ Backend offline — Browser Magic tab still works';
+    eng.innerHTML='';
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   BACKEND STT — Recording
+═══════════════════════════════════════════════════ */
+async function toggleRec(){
+  if(recActive){ stopRec(); return; }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRec=new MediaRecorder(stream, {mimeType: MediaRecorder.isTypeSupported('audio/webm')? 'audio/webm':'audio/ogg'});
+    audioChunks=[];
+    mediaRec.ondataavailable=e=>{ if(e.data.size>0) audioChunks.push(e.data); };
+    mediaRec.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      clearInterval(recInterval);
+      document.getElementById('recTimer').classList.remove('on');
+      document.getElementById('recBtn').textContent='🎤 Begin Recording';
+      document.getElementById('recBtn').classList.remove('pulse');
+      document.getElementById('sttWave').classList.remove('on');
+      recActive=false;
+      const blob=new Blob(audioChunks,{type:'audio/webm'});
+      await sendAudio(blob,'recording.webm');
+    };
+    mediaRec.start(200);
+    recActive=true; recSecs=0;
+    document.getElementById('recBtn').textContent='⏹ Stop Recording';
+    document.getElementById('recBtn').classList.add('pulse');
+    document.getElementById('sttWave').classList.add('on');
+    document.getElementById('recTimer').classList.add('on');
+    setSts('sttSts','listen','🔴 Recording incantation...');
+    flash();
+    recInterval=setInterval(()=>{
+      recSecs++;
+      const m=String(Math.floor(recSecs/60)).padStart(1,'0');
+      const s=String(recSecs%60).padStart(2,'0');
+      document.getElementById('recTimer').textContent=`⏺ ${m}:${s}`;
+    },1000);
+  } catch(e){
+    setSts('sttSts','error','⚠ Microphone access denied');
+  }
+}
+function stopRec(){ if(mediaRec&&recActive) mediaRec.stop(); }
+
+async function uploadAudio(inp){
+  if(!inp.files[0]) return;
+  setSts('sttSts','load','📤 Uploading audio scroll...');
+  await sendAudio(inp.files[0], inp.files[0].name);
+}
+
+async function sendAudio(blob, name){
+  setSts('sttSts','load','🌀 Transcribing via Flask...');
+  try{
+    const fd=new FormData();
+    fd.append('audio',blob,name);
+    fd.append('language',document.getElementById('sttLang').value);
+    fd.append('model',document.getElementById('sttModel').value);
+    const r=await fetch(apiUrl('/api/sonorus/transcribe'),{method:'POST',body:fd});
+    const j=await r.json();
+    if(j.status==='success'){
+      document.getElementById('backTx').textContent=j.data.transcript;
+      setSts('sttSts','done',`✓ ${j.data.word_count} words · ${j.data.duration_ms}ms · ${j.data.engine}`);
+      flash();
+    } else setSts('sttSts','error','⚠ '+j.message);
+  } catch { setSts('sttSts','error','⚠ Backend unreachable — is Flask running?'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   BACKEND TTS
+═══════════════════════════════════════════════════ */
+async function loadVoices(){
+  try{
+    const r=await fetch(apiUrl('/api/vox-animus/voices'));
+    const j=await r.json();
+    if(j.status==='success'){
+      const sel=document.getElementById('ttsVoice');
+      sel.innerHTML=j.data.voices.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');
+    }
+  } catch {}
+}
+
+async function backendSpeak(){
+  const text=document.getElementById('ttsText').value.trim();
+  if(!text){ setSts('ttsSts','error','⚠ Empty scroll — write something first'); return; }
+  setSts('ttsSts','load','🌀 Conjuring voice from the ether...');
+  document.getElementById('ttsWave').classList.add('on');
+  document.getElementById('ttsBtn').classList.add('pulse');
+  flash();
+  try{
+    const r=await fetch(apiUrl('/api/vox-animus/speak'),{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        text, voice:document.getElementById('ttsVoice').value,
+        rate:parseFloat(document.getElementById('rateR').value),
+        pitch:parseFloat(document.getElementById('pitchR').value),
+        format:'base64'
+      })
+    });
+    const j=await r.json();
+    if(j.status==='success'){
+      const d=j.data;
+      const au=document.getElementById('auPlayer');
+      au.src='data:audio/mp3;base64,'+d.audio_base64;
+      au.style.display='block';
+      au.play();
+      audioBlob=b64Blob(d.audio_base64,'audio/mp3');
+      document.getElementById('auInfo').style.display='block';
+      document.getElementById('auDetail').textContent=
+        `Engine: ${d.engine}\nChars: ${d.char_count}\nSize: ${(d.size_bytes/1024).toFixed(1)} KB\nCached: ${d.cached}`;
+      document.getElementById('dlBtn').style.display='block';
+      setSts('ttsSts','speak','🔊 Voice conjured successfully');
+      setSts('auSts','speak','🎵 Playing...');
+      au.onended=()=>{
+        setSts('ttsSts','done','✓ Vox Animus complete');
+        setSts('auSts','done','✓ Playback complete');
+        document.getElementById('ttsWave').classList.remove('on');
+        document.getElementById('ttsBtn').classList.remove('pulse');
+      };
+    } else {
+      setSts('ttsSts','error','⚠ '+j.message);
+      document.getElementById('ttsWave').classList.remove('on');
+      document.getElementById('ttsBtn').classList.remove('pulse');
+    }
+  } catch {
+    setSts('ttsSts','error','⚠ Backend unreachable');
+    document.getElementById('ttsWave').classList.remove('on');
+    document.getElementById('ttsBtn').classList.remove('pulse');
+  }
+}
+
+function stopBackendAudio(){
+  const au=document.getElementById('auPlayer');
+  au.pause(); au.currentTime=0;
+  setSts('ttsSts','idle','🛑 Quietus — silenced');
+  setSts('auSts','idle','Stopped');
+  document.getElementById('ttsWave').classList.remove('on');
+  document.getElementById('ttsBtn').classList.remove('pulse');
+}
+
+function downloadAudio(){
+  if(!audioBlob) return;
+  const url=URL.createObjectURL(audioBlob);
+  const a=document.createElement('a'); a.href=url; a.download='hogwarts_voice.mp3'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function saveAudioTranscript(){
+  saveScroll('ttsText','tts');
+}
+
+function b64Blob(b64,type){
+  const b=atob(b64), a=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i);
+  return new Blob([a],{type});
+}
+
+/* ═══════════════════════════════════════════════════
+   ARCHIVE — Save / Load / CRUD
+═══════════════════════════════════════════════════ */
+async function saveScroll(elId, type){
+  const el=document.getElementById(elId);
+  const content=(el.innerText||el.value||'').trim();
+  if(!content){ toast('⚠ Nothing to save — scroll is empty'); return; }
+  const title=prompt('Name this scroll:', `${type==='transcript'?'Voice Transcript':'Text'} — ${new Date().toLocaleDateString()}`);
+  if(!title) return;
+  try{
+    const r=await fetch(apiUrl('/api/spell/save'),{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title, content, type})
+    });
+    const j=await r.json();
+    if(j.status==='success'){ flash(); toast('📜 Scroll sealed in the archives!'); }
+    else toast('⚠ '+j.message);
+  } catch { toast('⚠ Backend offline — could not save'); }
+}
+
+async function loadArchive(){
+  setSts('arcSts','load','📡 Summoning scrolls from archives...');
+  try{
+    const q=document.getElementById('arcSearch').value;
+    const t=document.getElementById('arcFilter').value;
+    let url=apiUrl('/api/spell/scrolls');
+    const params=[];
+    if(q) params.push('q='+encodeURIComponent(q));
+    if(t) params.push('type='+encodeURIComponent(t));
+    if(params.length) url+='?'+params.join('&');
+    const r=await fetch(url);
+    const j=await r.json();
+    if(j.status==='success'){
+      archiveData=j.data.scrolls;
+      renderArchive(archiveData);
+      setSts('arcSts','done',`✓ ${archiveData.length} scrolls in the archives`);
+    } else throw 0;
+  } catch { setSts('arcSts','error','⚠ Backend offline or no scrolls found'); }
+}
+
+function filterArch(){ loadArchive(); }
+
+function renderArchive(list){
+  const el=document.getElementById('archList');
+  if(!list.length){
+    el.innerHTML='<div style="text-align:center;padding:28px;font-family:Cinzel,serif;font-size:.72rem;letter-spacing:2px;color:rgba(201,168,76,.28)">No scrolls found in the archives</div>';
+    return;
+  }
+  el.innerHTML=list.map(s=>`
+    <div class="arch-item" id="ai-${s.id}">
+      <div>
+        <div class="ai-title">${escHtml(s.title)}</div>
+        <div class="ai-prev">${escHtml(s.preview)}</div>
+        <div style="margin-top:5px">${(s.tags||[]).map(t=>`<span class="tag">${escHtml(t)}</span>`).join('')}</div>
+        <div class="ai-acts">
+          <button class="ai-btn" onclick="viewScroll('${s.id}')">📖 View</button>
+          <button class="ai-btn" onclick="copyScroll('${s.id}')">📋 Copy</button>
+          <button class="ai-btn" onclick="speakScroll('${s.id}')">🔊 Speak</button>
+          <button class="ai-btn" onclick="editScroll('${s.id}')">✏️ Edit</button>
+          <button class="ai-btn red" onclick="deleteScroll('${s.id}')">✕ Evanesco</button>
+        </div>
+      </div>
+      <div class="ai-meta">
+        <div>${s.type}</div>
+        <div style="margin-top:3px">${s.word_count}w</div>
+        <div style="margin-top:3px">${new Date(s.created_at).toLocaleDateString()}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escHtml(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+async function viewScroll(id){
+  try{
+    const r=await fetch(apiUrl('/api/spell/scroll/'+id));
+    const j=await r.json();
+    if(j.status==='success'){
+      const s=j.data;
+      alert(`📜 ${s.title}\n${'─'.repeat(40)}\n${s.content}\n${'─'.repeat(40)}\nType: ${s.type} | Words: ${s.word_count}\nCreated: ${new Date(s.created_at).toLocaleString()}`);
+    }
+  } catch {}
+}
+
+async function copyScroll(id){
+  try{
+    const r=await fetch(apiUrl('/api/spell/scroll/'+id));
+    const j=await r.json();
+    if(j.status==='success'){ await navigator.clipboard.writeText(j.data.content); flash(); toast('📋 Scroll content copied!'); }
+  } catch {}
+}
+
+async function speakScroll(id){
+  try{
+    const r=await fetch(apiUrl('/api/spell/scroll/'+id));
+    const j=await r.json();
+    if(j.status==='success'){
+      document.getElementById('ttsText').value=j.data.content;
+      tab('tts', document.querySelector('.tab:nth-child(2)'));
+      setTimeout(backendSpeak,200);
+    }
+  } catch {}
+}
+
+async function editScroll(id){
+  try{
+    const r=await fetch(apiUrl('/api/spell/scroll/'+id));
+    const j=await r.json();
+    if(j.status==='success'){
+      const s=j.data;
+      const newTitle=prompt('New title:', s.title);
+      if(newTitle===null) return;
+      const newContent=prompt('New content (first 500 chars shown):', s.content.slice(0,500));
+      if(newContent===null) return;
+      const pr=await fetch(apiUrl('/api/spell/scroll/'+id),{
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title:newTitle, content:newContent||(s.content)})
+      });
+      const pj=await pr.json();
+      if(pj.status==='success'){ toast('✏️ Scroll updated!'); loadArchive(); }
+    }
+  } catch {}
+}
+
+async function deleteScroll(id){
+  if(!confirm('Evanesco this scroll permanently?')) return;
+  try{
+    const r=await fetch(apiUrl('/api/spell/scroll/'+id),{method:'DELETE'});
+    const j=await r.json();
+    if(j.status==='success'){ flash(); toast('✦ Scroll vanished — Evanesco!'); loadArchive(); }
+  } catch {}
+}
+
+function showNewScroll(){
+  document.getElementById('newScrollForm').style.display='block';
+  document.getElementById('nsTitle').focus();
+}
+
+async function createScroll(){
+  const title=document.getElementById('nsTitle').value.trim();
+  const content=document.getElementById('nsContent').value.trim();
+  const type=document.getElementById('nsType').value;
+  if(!content){ toast('⚠ The scroll is blank!'); return; }
+  try{
+    const r=await fetch(apiUrl('/api/spell/save'),{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title:title||'Untitled Scroll', content, type})
+    });
+    const j=await r.json();
+    if(j.status==='success'){
+      document.getElementById('newScrollForm').style.display='none';
+      document.getElementById('nsTitle').value='';
+      document.getElementById('nsContent').value='';
+      flash(); toast('📜 Scroll sealed!'); loadArchive();
+    }
+  } catch { toast('⚠ Backend offline'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   TRANSLATOR
+═══════════════════════════════════════════════════ */
+const HOUSE_COLORS={ Gryffindor:'#c9a84c', Ravenclaw:'#6898d4', Hufflepuff:'#d4b030', Slytherin:'#52c08a' };
+
+async function doTranslate(){
+  const text=document.getElementById('trnIn').value.trim();
+  if(!text) return;
+  try{
+    const r=await fetch(apiUrl('/api/spell/translate'),{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text})
+    });
+    const j=await r.json();
+    if(j.status==='success'){
+      lastTrans=j.data;
+      document.getElementById('trnSpell').textContent=j.data.spell_name;
+      document.getElementById('trnOrig').textContent=j.data.original;
+      document.getElementById('trnTrans').textContent=j.data.translated;
+      const hEl=document.getElementById('trnHouse');
+      hEl.textContent=`✦ House ${j.data.house} Enchantment ✦`;
+      hEl.style.color=HOUSE_COLORS[j.data.house]||'var(--gold)';
+      document.getElementById('trnResult').style.display='block';
+      flash();
+    }
+  } catch { toast('⚠ Translator unavailable — backend offline?'); }
+}
+
+function copyTrans(){ if(lastTrans){ navigator.clipboard.writeText(lastTrans.translated); toast('📋 Translation copied!'); } }
+
+function speakTrans(){
+  if(!lastTrans) return;
+  document.getElementById('ttsText').value=lastTrans.translated;
+  tab('tts', document.querySelectorAll('.tab')[1]);
+  setTimeout(backendSpeak, 200);
+}
+
+async function saveTrans(){
+  if(!lastTrans) return;
+  const content=`Original: ${lastTrans.original}\n\nTranslated: ${lastTrans.translated}`;
+  try{
+    await fetch(apiUrl('/api/spell/save'),{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title:'Translation: '+lastTrans.spell_name, content, type:'spell'})
+    });
+    flash(); toast('📜 Translation saved to archives!');
+  } catch { toast('⚠ Backend offline'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   BROWSER STT
+═══════════════════════════════════════════════════ */
+function toggleBSTT(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ setSts('bsttSts','error','⚠ Not supported — use Chrome or Edge'); return; }
+  if(bSTTActive){
+    bSTTActive=false; bSTTRec&&bSTTRec.stop();
+    document.getElementById('bRecBtn').textContent='🪄 Cast Sonorus';
+    document.getElementById('bRecBtn').classList.remove('pulse');
+    document.getElementById('bsttWave').classList.remove('on');
+    setSts('bsttSts','done','✓ Listening complete'); return;
+  }
+  bSTTActive=true;
+  bSTTRec=new SR(); bSTTRec.continuous=true; bSTTRec.interimResults=true;
+  let final='';
+  bSTTRec.onstart=()=>{
+    setSts('bsttSts','listen','🔴 Listening...');
+    document.getElementById('bsttWave').classList.add('on');
+    document.getElementById('bRecBtn').textContent='⏹ Stop';
+    document.getElementById('bRecBtn').classList.add('pulse');
+    flash();
+  };
+  bSTTRec.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal) final+=e.results[i][0].transcript+' ';
+      else interim+=e.results[i][0].transcript;
+    }
+    document.getElementById('bTx').innerHTML=final+'<em style="opacity:.42">'+interim+'</em>';
+  };
+  bSTTRec.onerror=e=>{ setSts('bsttSts','error','⚠ '+e.error); bSTTActive=false; };
+  bSTTRec.onend=()=>{ if(bSTTActive) bSTTRec.start(); };
+  bSTTRec.start();
+}
+
+/* ═══════════════════════════════════════════════════
+   BROWSER TTS
+═══════════════════════════════════════════════════ */
+function loadBrowserVoices(){
+  bVoices=speechSynthesis.getVoices();
+  const sel=document.getElementById('bVoice');
+  sel.innerHTML=bVoices.map((v,i)=>`<option value="${i}">${v.name} — ${v.lang}</option>`).join('') || '<option>Default Voice</option>';
+  const ei=bVoices.findIndex(v=>v.lang.startsWith('en'));
+  if(ei>=0) sel.value=ei;
+}
+speechSynthesis.onvoiceschanged=loadBrowserVoices;
+loadBrowserVoices();
+
+function browserSpeak(){
+  const text=document.getElementById('bTTS').value.trim();
+  if(!text) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.rate=parseFloat(document.getElementById('bRateR').value);
+  u.pitch=parseFloat(document.getElementById('bPitchR').value);
+  const vi=document.getElementById('bVoice').value;
+  if(bVoices[vi]) u.voice=bVoices[vi];
+  u.onstart=()=>{
+    setSts('bttsSts','speak','🔊 Speaking...');
+    document.getElementById('bttsWave').classList.add('on');
+    document.getElementById('bTTSBtn').classList.add('pulse');
+    flash();
+  };
+  u.onend=()=>{
+    setSts('bttsSts','done','✓ Speech complete');
+    document.getElementById('bttsWave').classList.remove('on');
+    document.getElementById('bTTSBtn').classList.remove('pulse');
+  };
+  u.onerror=e=>{
+    setSts('bttsSts','error','⚠ '+e.error);
+    document.getElementById('bttsWave').classList.remove('on');
+    document.getElementById('bTTSBtn').classList.remove('pulse');
+  };
+  speechSynthesis.speak(u);
+}
+
+/* ═══════════════════════════════════════════════════
+   ADMIN
+═══════════════════════════════════════════════════ */
+async function loadStats(){
+  setSts('admSts','load','Fetching statistics...');
+  try{
+    const r=await fetch(apiUrl('/api/admin/stats'));
+    const j=await r.json();
+    if(j.status==='success'){
+      const d=j.data;
+      const info=document.getElementById('admInfo');
+      info.style.display='block';
+      info.textContent=
+        `📚 Scrolls: ${d.scrolls.total} total, ${d.scrolls.total_words} words\n`+
+        `   Types: ${JSON.stringify(d.scrolls.by_type)}\n\n`+
+        `🔊 Audio Cache: ${d.audio_cache.files} files, ${d.audio_cache.size_mb} MB\n\n`+
+        `⚙️ STT Engine: ${d.engines.stt}\n`+
+        `⚙️ TTS Engine: ${d.engines.tts}`;
+      setSts('admSts','done','✓ Statistics retrieved');
+    }
+  } catch { setSts('admSts','error','⚠ Backend offline'); }
+}
+
+async function clearCache(){
+  if(!confirm('Clear all cached audio files?')) return;
+  try{
+    const r=await fetch(apiUrl('/api/admin/clear-cache'),{method:'DELETE'});
+    const j=await r.json();
+    if(j.status==='success'){ flash(); toast(`🗑️ Cleared ${j.data.cleared} cached files`); setSts('admSts','done','✓ Cache cleared'); }
+  } catch { toast('⚠ Backend offline'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', ()=>{
+  healthCheck();
+  loadBrowserVoices();
+});
+</script>
+</body>
+</html>

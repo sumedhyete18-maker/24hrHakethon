@@ -1,0 +1,95 @@
+groups:
+  - name: voice_ai_sla
+    interval: 30s
+    rules:
+      # ─── Latency SLA Alerts ──────────────────────────────────
+      - alert: HighEndToEndLatency
+        expr: histogram_quantile(0.95, rate(stt_latency_ms_bucket[5m])) > 400
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "STT p95 latency > 400ms"
+          description: "STT service is slow. Current p95: {{ $value }}ms"
+
+      - alert: LLMFirstTokenSlow
+        expr: histogram_quantile(0.95, rate(llm_first_token_ms_bucket[5m])) > 800
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM first token p95 > 800ms"
+          description: "LLM provider may be experiencing issues."
+
+      # ─── Fraud Alerts ────────────────────────────────────────
+      - alert: FraudCriticalSpike
+        expr: increase(fraud_critical_alerts_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Spike in critical fraud events"
+          description: "{{ $value }} critical fraud events in last 5 minutes."
+
+      - alert: FraudElevatedRate
+        expr: rate(fraud_elevated_events_total[5m]) / rate(fraud_score_distribution_count[5m]) > 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated fraud rate > 15%"
+
+      # ─── Urgency / Escalation Alerts ─────────────────────────
+      - alert: EscalationRateHigh
+        expr: rate(urgency_escalations_total[5m]) > 0.1
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High escalation rate detected"
+          description: "More than 10% of sessions triggering escalation."
+
+      # ─── Service Health Alerts ───────────────────────────────
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+
+      - alert: HighErrorRate
+        expr: rate(stt_errors_total[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High STT error rate > 5%"
+
+      - alert: EmotionDistressSpike
+        expr: increase(emotion_distress_events_total[5m]) > 20
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unusual spike in distress emotions"
+          description: "{{ $value }} distress events in 5 minutes — check for systemic issue."
+
+      # ─── Kafka Consumer Lag ──────────────────────────────────
+      - alert: KafkaConsumerLagHigh
+        expr: kafka_consumer_group_lag > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka consumer lag > 500 messages"
+          description: "Processing pipeline may be backed up."
+
+      # ─── Memory / Resource ───────────────────────────────────
+      - alert: HighMemoryUsage
+        expr: container_memory_usage_bytes / container_spec_memory_limit_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} memory > 90%"

@@ -1,0 +1,5 @@
+fastapi
+uvicorn[standard]
+aiokafka
+prometheus-client
+python-multipart

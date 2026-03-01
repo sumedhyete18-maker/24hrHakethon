@@ -1,0 +1,40 @@
+{
+  "whatsapp": {
+    "enabled": false,
+    "api_key": "your-whatsapp-api-key",
+    "phone_number_id": "your-phone-number-id",
+    "webhook_verify_token": "your-verify-token",
+    "base_url": "https://graph.facebook.com/v18.0"
+  },
+  "telegram": {
+    "enabled": false,
+    "bot_token": "your-telegram-bot-token",
+    "base_url": "https://api.telegram.org/bot"
+  },
+  "twitter": {
+    "enabled": false,
+    "api_key": "your-twitter-api-key",
+    "api_secret": "your-twitter-api-secret",
+    "access_token": "your-access-token",
+    "access_token_secret": "your-access-token-secret",
+    "base_url": "https://api.twitter.com/2"
+  },
+  "facebook": {
+    "enabled": false,
+    "page_access_token": "your-page-access-token",
+    "page_id": "your-page-id",
+    "base_url": "https://graph.facebook.com/v18.0"
+  },
+  "instagram": {
+    "enabled": false,
+    "access_token": "your-instagram-access-token",
+    "business_account_id": "your-business-account-id",
+    "base_url": "https://graph.facebook.com/v18.0"
+  },
+  "linkedin": {
+    "enabled": false,
+    "access_token": "your-linkedin-access-token",
+    "person_id": "your-person-id",
+    "base_url": "https://api.linkedin.com/v2"
+  }
+}
